@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Settings</h1><p class="muted mb-0">Profile and scan configuration.</p></div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card-panel"><h5>Profile</h5>
+    <p class="muted">Username: <strong>{{ current_user.username }}</strong> Â· Role: <strong>{{ current_user.role }}</strong> Â· Member since {{ current_user.created_at|fmt('%d %b %Y') }}</p>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.email) }}
+      <hr><p class="muted small">Leave the password fields empty to keep your current password.</p>
+      {{ field(form.current_password) }}
+      {{ field(form.new_password) }}
+      {{ field(form.confirm_password) }}
+      <button class="btn btn-grad" type="submit">Save changes</button>
+    </form></div></div>
+  <div class="col-lg-6"><div class="card-panel"><h5>Scan configuration</h5>
+    <p class="muted">Safety limits applied to every scan (set in <code>config.py</code>).</p>
+    <table class="table mb-0">{% for name, value in limits %}<tr><td>{{ name }}</td><td class="text-end fw-semibold">{{ value }}</td></tr>{% endfor %}</table></div></div>
+</div>
+{% endblock %}

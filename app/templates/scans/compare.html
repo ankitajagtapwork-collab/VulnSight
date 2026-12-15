@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sev, grade %}
+{% block title %}Compare scans{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Compare assessments</h1><p class="muted mb-0">Changes between a baseline and a newer scan.</p></div>
+  <a class="btn btn-outline-secondary" href="{{ url_for('scans.history') }}">Back to history</a></div>
+<div class="row g-3 mb-3">
+  {% for label, s in (('Baseline', a), ('Newer scan', b)) %}
+  <div class="col-md-6"><div class="stat-card"><div class="stat-label">{{ label }}</div>
+    <div class="fw-semibold">#{{ s.id }} Â· {{ s.domain }} Â· {{ s.started_at|fmt }}</div>
+    <div class="mt-2">Grade {{ grade(s.grade) }} Â· risk {{ s.overall_risk }} Â· score {{ s.security_score }}</div></div></div>
+  {% endfor %}
+</div>
+<div class="alert alert-info">Risk change: <strong>{{ '%+.1f'|format(b.overall_risk - a.overall_risk) }}</strong> (negative is better) Â·
+  {{ new|length }} new Â· {{ resolved|length }} resolved Â· {{ persisting|length }} unchanged</div>
+
+<div class="card-panel mb-3"><h5 class="text-danger">New findings</h5>
+  {% for f in new %}<div class="diff-row">{{ sev(f.severity) }} {{ f.title }} <span class="muted">({{ f.risk_score }})</span></div>{% else %}<p class="muted mb-0">None.</p>{% endfor %}</div>
+<div class="card-panel mb-3"><h5 class="text-success">Resolved findings</h5>
+  {% for f in resolved %}<div class="diff-row">{{ sev(f.severity) }} {{ f.title }} <span class="muted">({{ f.risk_score }})</span></div>{% else %}<p class="muted mb-0">None.</p>{% endfor %}</div>
+<div class="card-panel"><h5>Unchanged findings</h5>
+  {% for old, cur in persisting %}<div class="diff-row">{{ sev(cur.severity) }} {{ cur.title }} <span class="muted">({{ old.risk_score }} â†’ {{ cur.risk_score }})</span></div>{% else %}<p class="muted mb-0">None.</p>{% endfor %}</div>
+{% endblock %}

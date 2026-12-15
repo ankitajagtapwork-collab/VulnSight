@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Analyse Website{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Analyse Website</h1><p class="muted mb-0">Safe, passive, non-destructive security assessment.</p></div></div>
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="card-panel">
+      <form id="scanForm" data-run-url="{{ url_for('scans.run') }}" novalidate>
+        {% if targets %}
+        <div class="mb-3">
+          <label class="form-label" for="targetSelect">Authorised target (optional)</label>
+          <select class="form-select" id="targetSelect">
+            <option value="">- Enter a URL manually -</option>
+            {% for t in targets %}<option value="{{ t.id }}" {{ 'selected' if preselect == t.id }}>{{ t.name }} ({{ t.url }})</option>{% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        <div class="mb-3">
+          <label class="form-label" for="urlInput">Enter Website URL</label>
+          <input class="form-control form-control-lg" id="urlInput" type="text" placeholder="https://example.com" autocomplete="off">
+        </div>
+        <div class="mb-3">
+          <label class="form-label d-block">Scan profile</label>
+          <div class="row g-2">
+            <div class="col-md-6"><label class="profile-opt"><input type="radio" name="profile" value="standard" checked> <strong>Standard</strong><span class="muted d-block">Headers, cookies, TLS, disclosure, security.txt</span></label></div>
+            <div class="col-md-6"><label class="profile-opt"><input type="radio" name="profile" value="quick"> <strong>Quick</strong><span class="muted d-block">HTTPS, security headers and TLS only</span></label></div>
+          </div>
+        </div>
+        <div class="form-check mb-4" id="confirmWrap">
+          <input class="form-check-input" type="checkbox" id="confirmAuth">
+          <label class="form-check-label" for="confirmAuth">I own this website or have explicit permission to test it.</label>
+        </div>
+        <div id="scanError" class="alert alert-danger d-none"></div>
+        <button class="btn btn-grad btn-lg" type="submit"><i class="fa-solid fa-magnifying-glass-chart"></i> Analyse Website</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-panel">
+      <h5><i class="fa-solid fa-lock"></i> Built-in safeguards</h5>
+      <ul class="safe-list muted">
+        <li>Only passive GET requests - no exploitation or payloads</li>
+        <li>Private, loopback and internal addresses are blocked (SSRF protection)</li>
+        <li>Every redirect is re-validated; maximum 5 redirects</li>
+        <li>Request timeouts and response-size limits</li>
+        <li>Per-user scan rate limit</li>
+        <li>Every scan is written to the audit log</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div id="scanOverlay" class="scan-overlay d-none">
+  <div class="scan-box">
+    <div class="spinner-ring"></div>
+    <h4 class="mt-3">Assessment in progress</h4>
+    <ul class="scan-steps">
+      <li data-step>Validating URL and DNS</li>
+      <li data-step>Connecting and reading response headers</li>
+      <li data-step>Inspecting TLS certificate</li>
+      <li data-step>Analysing headers, cookies and disclosure</li>
+      <li data-step>Calculating risk scores</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

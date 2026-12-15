@@ -1,0 +1,30 @@
+{% macro brand(sub=True) %}
+<div class="brand">
+  <span class="brand-icon"><i class="fa-solid fa-shield-halved"></i></span>
+  <div>
+    <div class="brand-name">SECURE<span>SCAN</span> AI</div>
+    {% if sub %}<div class="brand-sub">Automated Web Application Vulnerability Assessment &amp; Risk Intelligence</div>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro field(f, placeholder="") %}
+<div class="mb-3">
+  {{ f.label(class="form-label") }}
+  {{ f(class="form-control" ~ (" is-invalid" if f.errors else ""), placeholder=placeholder) }}
+  {% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro check(f) %}
+<div class="form-check mb-3">
+  {{ f(class="form-check-input" ~ (" is-invalid" if f.errors else "")) }}
+  {{ f.label(class="form-check-label") }}
+  {% for e in f.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+</div>
+{% endmacro %}
+
+{% macro sev(s) %}<span class="sev sev-{{ s|lower }}">{{ s }}</span>{% endmacro %}
+{% macro obs(o) %}<span class="obs obs-{{ o }}">{{ o|replace('_', ' ')|title }}</span>{% endmacro %}
+{% macro grade(g) %}<span class="grade grade-{{ g }}">{{ g }}</span>{% endmacro %}
+{% macro demo(flag) %}{% if flag %}<span class="demo-badge">DEMO DATA</span>{% endif %}{% endmacro %}

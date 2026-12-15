@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field, check %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ title }}</h1></div></div>
+<div class="card-panel form-narrow">
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {{ field(form.name, "My company website") }}
+    {{ field(form.url, "https://example.com") }}
+    {{ field(form.notes) }}
+    {{ check(form.authorised) }}
+    <button class="btn btn-grad" type="submit">Save target</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('targets.index') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

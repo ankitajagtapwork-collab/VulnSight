@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Audit Log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit Log</h1><p class="muted mb-0">Activity, scan start/finish events and errors.</p></div>
+  <form class="d-flex gap-2" method="get">
+    <select class="form-select form-select-sm" name="action"><option value="">All actions</option>{% for a in actions %}<option value="{{ a }}" {{ 'selected' if a == action }}>{{ a }}</option>{% endfor %}</select>
+    {% if current_user.is_admin %}<select class="form-select form-select-sm" name="all"><option value="0">My activity</option><option value="1" {{ 'selected' if show_all }}>All users</option></select>{% endif %}
+    <button class="btn btn-sm btn-grad" type="submit">Filter</button>
+  </form></div>
+<div class="card-panel"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>Time (UTC)</th><th>User</th><th>Action</th><th>Detail</th><th>IP</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td class="text-nowrap">{{ r.created_at|fmt('%d %b %Y %H:%M:%S') }}</td><td>{{ r.user.username if r.user else '-' }}</td>
+      <td><span class="log log-{{ 'err' if 'error' in r.action or 'failed' in r.action else 'ok' }}">{{ r.action }}</span></td>
+      <td class="text-break">{{ r.detail }}</td><td>{{ r.ip_address }}</td></tr>
+  {% else %}<tr><td colspan="5" class="text-center muted py-4">No log entries.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

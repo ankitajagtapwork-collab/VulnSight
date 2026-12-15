@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import grade %}
+{% block title %}Targets{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Authorised Targets</h1><p class="muted mb-0">Only assess websites you own or have explicit permission to test.</p></div>
+  <a class="btn btn-grad" href="{{ url_for('targets.add') }}"><i class="fa-solid fa-plus"></i> Add target</a></div>
+<div class="card-panel"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>Name</th><th>URL</th><th>Authorised</th><th>Scans</th><th>Latest grade</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td class="fw-semibold">{{ r.target.name }}</td><td class="text-break">{{ r.target.url }}</td>
+      <td><span class="status status-completed">confirmed</span></td><td>{{ r.count }}</td>
+      <td>{% if r.last and r.last.status == 'completed' %}{{ grade(r.last.grade) }}{% else %}-{% endif %}</td>
+      <td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-grad" href="{{ url_for('scans.new', target=r.target.id) }}">Assess</a>
+        <a class="btn btn-sm btn-outline-light" href="{{ url_for('scans.history', target=r.target.id) }}">History</a>
+        <a class="btn btn-sm btn-outline-light" href="{{ url_for('targets.edit', target_id=r.target.id) }}">Edit</a>
+        <form class="d-inline" method="post" action="{{ url_for('targets.delete', target_id=r.target.id) }}" data-confirm="Remove this target and its scan history?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" type="submit"><i class="fa-solid fa-trash"></i></button></form>
+      </td></tr>
+  {% else %}
+    <tr><td colspan="6" class="text-center muted py-4">No targets yet.</td></tr>
+  {% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

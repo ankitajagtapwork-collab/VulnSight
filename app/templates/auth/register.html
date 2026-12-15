@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import brand, field %}
+{% block title %}Create account{% endblock %}
+{% block anon %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    {{ brand() }}
+    <h2 class="mt-4">Create your account</h2>
+    <p class="muted">The first account created becomes the administrator.</p>
+    <form method="post" novalidate>
+      {{ form.hidden_tag() }}
+      {{ field(form.username) }}
+      {{ field(form.email) }}
+      {{ field(form.password) }}
+      {{ field(form.confirm) }}
+      <button class="btn btn-grad w-100" type="submit">Create account</button>
+    </form>
+    <p class="mt-3 mb-0 muted">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+  </div>
+</div>
+{% endblock %}

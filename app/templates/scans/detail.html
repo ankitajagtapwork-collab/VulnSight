@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import sev, obs, grade, demo %}
+{% block title %}Scan #{{ scan.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ scan.domain or scan.input_url }} {{ demo(scan.is_demo) }}</h1>
+    <p class="muted mb-0">Assessment SS-{{ '%04d' % scan.id }} Â· {{ scan.started_at|fmt }} Â· profile: {{ scan.profile }}</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if has_endpoint('reports.download') and scan.status == 'completed' %}
+    <a class="btn btn-grad" href="{{ url_for('reports.download', scan_id=scan.id) }}"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+    {% endif %}
+    <a class="btn btn-outline-light" href="{{ url_for('scans.new', target=scan.target_id) if scan.target_id else url_for('scans.new') }}"><i class="fa-solid fa-rotate"></i> New scan</a>
+    {% if has_endpoint('reports.zap_scan') and not scan.is_demo and scan.status == 'completed' %}
+    <form method="post" action="{{ url_for('reports.zap_scan', scan_id=scan.id) }}" data-confirm="Run an OWASP ZAP baseline scan through Docker? This can take a few minutes."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-light" type="submit"><i class="fa-solid fa-spider"></i> Add ZAP scan</button></form>
+    {% endif %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('scans.history') }}">History</a>
+  </div>
+</div>
+
+{% if scan.status != 'completed' %}
+<div class="alert alert-danger"><strong>Scan could not be completed.</strong><br>{{ scan.error }}</div>
+{% else %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4 col-xl-2"><div class="stat-card text-center"><div class="stat-label">Security grade</div><div class="big-grade">{{ grade(scan.grade) }}</div></div></div>
+  <div class="col-md-4 col-xl-2"><div class="stat-card text-center"><div class="stat-label">Overall risk</div><div class="stat-value">{{ scan.overall_risk }}</div></div></div>
+  <div class="col-md-4 col-xl-2"><div class="stat-card text-center"><div class="stat-label">Security score</div><div class="stat-value">{{ scan.security_score }}</div></div></div>
+  <div class="col-xl-6"><div class="stat-card"><div class="stat-label mb-2">Findings by severity ({{ total }} total)</div>
+    <div class="d-flex gap-2 flex-wrap">{% for name in SEVERITIES %}<span class="sev sev-{{ name|lower }}">{{ name }}: {{ counts[name] }}</span>{% endfor %}</div></div></div>
+</div>
+
+<div class="card-panel mb-3">
+  <h5>Website information</h5>
+  <div class="row g-3 info-grid">
+    <div class="col-md-6 col-xl-3"><small>Final URL</small><div class="text-break">{{ scan.final_url }}</div></div>
+    <div class="col-md-6 col-xl-3"><small>Protocol / status code</small><div>{{ 'HTTPS' if scan.final_url and scan.final_url.startswith('https') else 'HTTP' }} Â· {{ scan.status_code }}</div></div>
+    <div class="col-md-6 col-xl-3"><small>Response time</small><div>{{ scan.response_time_ms }} ms</div></div>
+    <div class="col-md-6 col-xl-3"><small>Server header</small><div>{{ scan.server_header or 'Not disclosed' }}</div></div>
+    <div class="col-md-6 col-xl-3"><small>TLS certificate expiry</small><div>{% if scan.tls_expiry %}{{ scan.tls_expiry|fmt('%d %b %Y') }} ({{ tls_days }} days){% else %}Not available{% endif %}</div></div>
+    <div class="col-md-6 col-xl-9"><small>Redirect chain</small>
+      <div>{% for hop in chain %}<span class="hop">{{ hop.status }}</span> {{ hop.url }}{% if not loop.last %} <i class="fa-solid fa-arrow-right muted"></i> {% endif %}{% endfor %}</div></div>
+  </div>
+</div>
+
+<form class="card-panel mb-3 filter-bar" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3"><label class="form-label">Severity</label>
+      <select class="form-select" name="severity"><option value="">All</option>{% for name in SEVERITIES %}<option value="{{ name }}" {{ 'selected' if sev == name }}>{{ name|title }}</option>{% endfor %}</select></div>
+    <div class="col-md-4"><label class="form-label">Category</label>
+      <select class="form-select" name="category"><option value="">All</option>{% for c in categories %}<option value="{{ c }}" {{ 'selected' if cat == c }}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="col-md-3"><label class="form-label">Sort by</label>
+      <select class="form-select" name="sort">
+        <option value="priority" {{ 'selected' if sort == 'priority' }}>Priority rank</option>
+        <option value="score" {{ 'selected' if sort == 'score' }}>Risk score</option>
+        <option value="severity" {{ 'selected' if sort == 'severity' }}>Severity</option>
+        <option value="category" {{ 'selected' if sort == 'category' }}>Category</option></select></div>
+    <div class="col-md-2"><button class="btn btn-grad w-100" type="submit">Apply</button></div>
+  </div>
+</form>
+
+<div class="accordion findings" id="findings">
+  {% for f in shown %}
+  <div class="accordion-item" id="f{{ f.id }}">
+    <h2 class="accordion-header">
+      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#c{{ f.id }}">
+        <span class="rank">#{{ f.priority }}</span>
+        <span class="me-2">{{ sev(f.severity) }}</span>
+        <span class="flex-grow-1">{{ f.title }}</span>
+        <span class="score-pill">{{ f.risk_score }}</span>
+        <span class="ms-2">{{ obs(f.observation) }}</span>
+      </button>
+    </h2>
+    <div id="c{{ f.id }}" class="accordion-collapse collapse" data-bs-parent="#findings">
+      <div class="accordion-body">
+        <div class="row g-3">
+          <div class="col-md-6"><h6>Finding ID</h6><p>{{ f.finding_code }} Â· {{ f.category }} Â· {{ scan.domain }}</p>
+            <h6>Description</h6><p>{{ f.description }}</p>
+            <h6>Evidence</h6><pre class="evidence">{{ f.evidence }}</pre>
+            <h6>Potential impact</h6><p>{{ f.potential_impact }}</p></div>
+          <div class="col-md-6"><h6>Recommended remediation</h6><p>{{ f.remediation }}</p>
+            <h6>Why this classification?</h6><p>{{ f.risk_explanation }}</p>
+            <h6>Remediation urgency</h6><p>{{ f.urgency }}</p>
+            <h6>Source</h6><p>{{ f.source }}{% if f.is_demo %} {{ demo(true) }}{% endif %} Â· detected {{ f.detected_at|fmt }}</p>
+            <form method="post" action="{{ url_for('scans.finding_status', finding_id=f.id) }}" class="d-flex gap-2">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select class="form-select form-select-sm w-auto" name="status">
+                {% for st in ['open', 'resolved', 'accepted'] %}<option value="{{ st }}" {{ 'selected' if f.status == st }}>{{ st|title }}</option>{% endfor %}
+              </select><button class="btn btn-sm btn-outline-light" type="submit">Update status</button>
+            </form></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card-panel text-center muted">No findings match the selected filters.</div>
+  {% endfor %}
+</div>
+
+{% if skipped %}
+<div class="card-panel mt-3"><h5>Checks that could not be completed</h5>
+  {% for f in skipped %}<div class="skipped"><i class="fa-solid fa-circle-question"></i> <strong>{{ f.title }}</strong> - {{ f.evidence }}</div>{% endfor %}
+</div>
+{% endif %}
+<p class="muted small mt-3">Scores use a custom documented model (impact Ã— likelihood Ã— exposure Ã— confidence) and are not CVSS scores. "Potential" findings are weaknesses whose exploitability was not confirmed. Only passive checks were performed.</p>
+{% endif %}
+{% endblock %}
